@@ -24,6 +24,7 @@ LONG_TO_SHORT_HEADERS = {
     "Album ID": "Album ID",
     "Album URL": "Album URL",
     "Actions Log": "Actions",
+    "Verification Status": "Verification Status",
 }
 # Create an inverse of this dictionary for translating back
 SHORT_TO_LONG_HEADERS = {v: k for k, v in LONG_TO_SHORT_HEADERS.items()}
@@ -120,11 +121,22 @@ def read_xlsx_with_renamed_columns(file_path):
         logging.error(f"Error reading the Excel file: {e}")
         return None
 
-    # Check for missing expected columns
-    missing_columns = set(LONG_TO_SHORT_HEADERS.keys()) - set(df.columns)
-    if missing_columns:
-        logging.error(f"Missing expected columns: {missing_columns}")
+    # Define required vs optional columns
+    required_columns = ["Album Title", "Album New Title (Renamer will use this title)", "Photo Count",
+                       "Flagged for Deletion (Deleter will delete any album with the word ""TRUE"" in here)",
+                       "Album ID", "Album URL", "Actions Log"]
+    optional_columns = ["Verification Status"]
+
+    # Check for missing required columns
+    missing_required = set(required_columns) - set(df.columns)
+    if missing_required:
+        logging.error(f"Missing required columns: {missing_required}")
         return None
+
+    # Add optional columns if they don't exist
+    for col in optional_columns:
+        if col not in df.columns:
+            df[col] = ''
 
     # Rename columns
     df.rename(columns=LONG_TO_SHORT_HEADERS, inplace=True)
@@ -177,7 +189,7 @@ def google_photos_album_lister(scope, credentials_file, token_file, album_list_l
     service = build('photoslibrary', 'v1', credentials=creds,static_discovery=False)
 
     # Initialize a dictionary to hold album data
-    album_data = {'Album Title': [], 'Album New Title': [], 'Photo Count': [], 'Delete Flag': [], 'Album ID': [], 'Album URL': [], 'Actions': []}
+    album_data = {'Album Title': [], 'Album New Title': [], 'Photo Count': [], 'Delete Flag': [], 'Album ID': [], 'Album URL': [], 'Actions': [], 'Verification Status': []}
 
     # Call the Photo v1 API
     logging.info('Polling Google Photos and Listing albums...If you have a lot, this may take a while.')
@@ -209,6 +221,7 @@ def google_photos_album_lister(scope, credentials_file, token_file, album_list_l
                     album_data['Album ID'].append(albumId)
                     album_data['Album URL'].append(url)
                     album_data['Actions'].append('')  # Placeholder value
+                    album_data['Verification Status'].append('')  # Placeholder value
                 except Exception as e:
                     logging.error(f"Error processing album: {e}")
         page_token = results.get('nextPageToken')
@@ -222,6 +235,71 @@ def google_photos_album_lister(scope, credentials_file, token_file, album_list_l
     # Ensure 'Album New Title' column is of type object (string)
     # df_albums['Album New Title'] = df_albums['Album New Title'].astype(str)
     return df_albums
+
+def verify_album_status(album_list, current_google_photos_data):
+    """
+    Verifies the status of albums in the spreadsheet against current Google Photos data.
+
+    :param album_list: DataFrame from the XLSX file
+    :param current_google_photos_data: DataFrame from google_photos_album_lister()
+    :return: Updated DataFrame with verification status
+    """
+    # Create a dictionary for quick lookup by Album ID
+    current_albums = {}
+    for _, album in current_google_photos_data.iterrows():
+        current_albums[album['Album ID']] = {
+            'title': album['Album Title'],
+            'photo_count': album['Photo Count']
+        }
+
+    logging.info(f"Verifying {len(album_list)} albums from spreadsheet against {len(current_albums)} current albums in Google Photos")
+
+    for index, album in album_list.iterrows():
+        album_id = album['Album ID']
+        spreadsheet_title = album['Album Title']
+        spreadsheet_new_title = str(album['Album New Title']).strip()
+        actions = str(album['Actions'])
+
+        # Check if album still exists in Google Photos
+        if album_id not in current_albums:
+            album_list.at[index, 'Verification Status'] = 'DELETED FROM GOOGLE PHOTOS'
+            continue
+
+        # Album exists - get current data
+        current_title = current_albums[album_id]['title']
+        current_photo_count = current_albums[album_id]['photo_count']
+        spreadsheet_photo_count = album['Photo Count']
+
+        # Build status message
+        status_parts = []
+
+        # Check if title changed
+        if current_title != spreadsheet_title:
+            # Was this an expected rename?
+            if spreadsheet_new_title and spreadsheet_new_title != 'nan' and 'Renamed' in actions:
+                if current_title == spreadsheet_new_title:
+                    status_parts.append(f"RENAMED SUCCESSFULLY: '{spreadsheet_title}' -> '{current_title}'")
+                else:
+                    status_parts.append(f"RENAME MISMATCH: Expected '{spreadsheet_new_title}' but is '{current_title}'")
+            else:
+                # Manual rename (not done by script)
+                status_parts.append(f"MANUALLY RENAMED: '{spreadsheet_title}' -> '{current_title}'")
+            # Update the title in the spreadsheet
+            album_list.at[index, 'Album Title'] = current_title
+
+        # Check if photo count changed
+        if current_photo_count != spreadsheet_photo_count:
+            status_parts.append(f"Photo count changed: {spreadsheet_photo_count} -> {current_photo_count}")
+            # Update the photo count
+            album_list.at[index, 'Photo Count'] = current_photo_count
+
+        # Set final status
+        if status_parts:
+            album_list.at[index, 'Verification Status'] = 'EXISTS - ' + '; '.join(status_parts)
+        else:
+            album_list.at[index, 'Verification Status'] = 'EXISTS - No changes'
+
+    return album_list
 
 def scale_coordinates(coordinates, scale_factor):
     """
@@ -425,6 +503,7 @@ def main():
         print("4. Record mouse movements for deleting and renaming albums")
         print("5. Drive the mouse and rename albums based on the list of albums to rename")
         print("6. Drive the mouse and delete albums based on the list of albums to delete")
+        print("7. Verify album status against current Google Photos data")
         print("Q. Quit")
 
         option = input("Please select an option: ")
@@ -477,6 +556,18 @@ def main():
             album_list = read_xlsx_with_renamed_columns(parameters['album_list_file'])
             album_list = delete_albums(album_list, parameters['max_albums_to_delete'], parameters['macos_scale_factor'], parameters['three_dots'], parameters['delete_button'], parameters['confirm_delete_button'], parameters['page_load_wait_time'], parameters['mouse_move_wait_time'], parameters['mouse_click_wait_time'])
             write_xlsx_with_renamed_columns(album_list, parameters['album_list_file'])
+        elif option == '7':
+            if not os.path.exists(parameters['album_list_file']):
+                print('No album list file found. Please run option 1 first.')
+                continue
+            print('Fetching current album data from Google Photos...')
+            current_data = google_photos_album_lister(parameters['scopes'], parameters['credentials_file'], parameters['token_file'], parameters['album_list_length_limit'])
+            print('Reading existing album list from file...')
+            album_list = read_xlsx_with_renamed_columns(parameters['album_list_file'])
+            print('Verifying album status...')
+            album_list = verify_album_status(album_list, current_data)
+            write_xlsx_with_renamed_columns(album_list, parameters['album_list_file'])
+            print(f'Verification complete! Check the "Verification Status" column in {parameters["album_list_file"]}')
         elif option.lower() == 'q':
             break
         else:
