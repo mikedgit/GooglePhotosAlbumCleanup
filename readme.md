@@ -1,7 +1,18 @@
 # Readme for GooglePhotosAlbumCleanup Script
 
 # Google Photos Album Cleanup
-**WARNING**: I consider this an advanced script to use.  Please **PAY ATTENTION** to the instructions here, or you may have some very sad outcomes like deleted albums that you don’t want to delete, or random button clicks on your screen that won’t stop and do unpredictable things.  Don’t say I didn’t warn you.  That said, if you follow the instructions, I’ve found it worked REALLY well for me to clean up a very messed up Google Photos situation I got myself into.
+
+## ⚠️ IMPORTANT: Breaking API Change (April 2025) - Adaptation Required
+
+**Google deprecated the API scopes this script relied on in March/April 2025.** The Photos Library API now only allows access to albums/media created by your specific app, not your entire library.
+
+**The script requires significant adaptation to use the Google Photos Picker API.** See `BREAKING_CHANGE_2025.md` for full details on what changed and migration options.
+
+---
+
+## Original Description
+
+**WARNING**: I consider this an advanced script to use.  Please **PAY ATTENTION** to the instructions here, or you may have some very sad outcomes like deleted albums that you don't want to delete, or random button clicks on your screen that won't stop and do unpredictable things.  Don't say I didn't warn you.  That said, if you follow the instructions, I've found it worked REALLY well for me to clean up a very messed up Google Photos situation I got myself into.
 ## The Messed Up Google Photos Situation
 This all came about because I had migrated from iCloud Photos to Google Photos, and my iCloud Photos had THOUSANDS of automatically created photo albums from a long time ago.  These photo albums were helpfully duplicated in my Google Photos library.  I realized to my shock that there was NO WAY to delete Google Photo Albums unless you did it MANUALLY through the web browser.  In my case, working monotonously for 5 hours would have deleted all of the albums I needed.  Forget that!  Instead I’ll spend 15 hours working on an automatic way to do it!  This script is the result.
 ## Overview
