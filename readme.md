@@ -1,16 +1,23 @@
-# Readme for GooglePhotosAlbumCleanup Script
-
 # Google Photos Album Cleanup
 
-## ⚠️ IMPORTANT: Breaking API Change (April 2025) - Adaptation Required
+# 🛑 PROJECT OBSOLETE - DO NOT USE
 
-**Google deprecated the API scopes this script relied on in March/April 2025.** The Photos Library API now only allows access to albums/media created by your specific app, not your entire library.
+**This script no longer works and cannot be fixed.** Google deprecated the API scopes in April 2025 that allowed this tool to access your Google Photos library.
 
-**The script requires significant adaptation to use the Google Photos Picker API.** See `BREAKING_CHANGE_2025.md` for full details on what changed and migration options.
+## Why It's Broken
+
+- The Google Photos API now only returns albums created by this specific app (which is zero albums for everyone)
+- You cannot list your existing albums
+- All functionality (download, delete, rename) is permanently broken
+- There is no practical fix or workaround
+
+**See [BREAKING_CHANGE_2025.md](BREAKING_CHANGE_2025.md) for complete technical details.**
+
+**Project Status**: Obsolete and unmaintained as of October 24, 2025.
 
 ---
 
-## Original Description
+## Original Description (Historical Reference Only)
 
 **WARNING**: I consider this an advanced script to use.  Please **PAY ATTENTION** to the instructions here, or you may have some very sad outcomes like deleted albums that you don't want to delete, or random button clicks on your screen that won't stop and do unpredictable things.  Don't say I didn't warn you.  That said, if you follow the instructions, I've found it worked REALLY well for me to clean up a very messed up Google Photos situation I got myself into.
 ## The Messed Up Google Photos Situation
@@ -80,12 +87,8 @@ You will need to obtain a client_secret JSON file from the Google Cloud Platform
 ## Configuration
 Edit the `GooglePhotosAlbumCleanupConfig.ini` file to customize the cleanup process according to your needs.
 
-## Contributing
-Contributions are welcome! Please read our contributing guidelines to get started.
-
 ## License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## Acknowledgments
-- Thanks to all contributors and users of this project.
-- **Not Perfect**: This script is not perfect.  There are quite a few ways I could improve it (and I’m sure you could think of them too).  If you want something to change, [log an issue in Github](https://github.com/mikedgit/GooglePhotosAlbumCleanup/issues) or make the change and [submit a pull request](https://github.com/mikedgit/GooglePhotosAlbumCleanup/pulls).
+## Historical Note
+This script worked perfectly from December 2023 until Google's API scope deprecation in April 2025. It solved a real problem (bulk album cleanup) that Google Photos doesn't provide in their UI. Unfortunately, Google's API policy changes made this type of automation impossible for hobby projects.

@@ -1,4 +1,14 @@
-# BREAKING CHANGE: Google Photos API Scope Deprecation (April 2025)
+# ⚠️ PROJECT OBSOLETE - Google Photos API Breaking Change (April 2025)
+
+## TL;DR - This Script No Longer Works
+
+**This script is permanently broken and cannot be fixed without a complete rewrite.** Google deprecated the API scopes that allowed third-party apps to access your Google Photos library in March/April 2025.
+
+**What broke**: The script can no longer download a list of your albums from Google Photos. The API now only returns albums that this specific app created (which is zero albums for everyone).
+
+**Bottom line**: You cannot use this script to manage your Google Photos albums anymore. Google killed the functionality this tool depended on.
+
+---
 
 ## What Happened
 
@@ -10,49 +20,49 @@
 
 These scopes now return **403 PERMISSION_DENIED: "insufficient authentication scopes"** even when the token appears valid.
 
-## Why This Broke Our Script
+## Why This Completely Broke the Script
 
-The Photos Library API now **only allows access to media/albums created by your app**. The original purpose of this script was to:
+The Photos Library API now **only allows access to media/albums created by your app**. This means:
 
-1. List ALL albums in your Google Photos library (including ones you created manually)
-2. Bulk delete albums based on criteria
-3. Bulk rename albums
+- The API will return **ZERO albums** for 99.9% of users (since your albums were created manually in Google Photos, not by this app)
+- You cannot list your existing albums
+- You cannot bulk delete albums
+- You cannot bulk rename albums
 
-**This is no longer possible via the Photos Library API for third-party apps.**
+**The core functionality that this script was built for is now impossible via the API.**
 
-## What Still Works (Limited Scope)
+## What Google Replaced It With (Useless for This Use Case)
 
-You can use the new restricted scopes:
+Google now only offers these restricted scopes:
 - ✓ `https://www.googleapis.com/auth/photoslibrary.readonly.appcreateddata` (read app-created content)
 - ✓ `https://www.googleapis.com/auth/photoslibrary.edit.appcreateddata` (edit app-created content)
 
-These will ONLY return albums/media that **this specific app created**. For most users, this will return 0 albums since all your albums were created manually or by other apps (like Google Photos itself, iPhoto migration, etc.).
+**Why this doesn't help**: These scopes ONLY return albums/media that this specific Python app created. Since all your albums were created manually in Google Photos (or imported from iPhoto, etc.), the API returns zero albums. You literally cannot access your own library anymore.
 
-## Alternatives for Album Cleanup
+## Alternatives for Album Cleanup (None are Great)
 
-Since the API no longer supports listing all user albums, here are your options:
+There is no good replacement for what this script did. Your options:
 
-### 1. Google Photos Picker API (Client-Side)
-- Google's official replacement for browsing/selecting from full library
-- Requires UI interaction (not headless)
-- User manually selects items/albums via Google's picker interface
-- Not suitable for bulk automation
+### 1. Manual Deletion (The Original Problem This Script Solved)
+- Click through Google Photos web UI one album at a time
+- The exact tedious process this script was meant to avoid
+- Google has successfully eliminated automation for hobby projects
 
-**Documentation**: https://developers.google.com/photos/picker/guides
+### 2. Google Photos Picker API (Doesn't Work for Bulk Operations)
+- Google's "official" replacement
+- Requires building a web UI where users manually select albums one-by-one
+- Not suitable for bulk automation (defeats the entire purpose)
+- **Documentation**: https://developers.google.com/photos/picker/guides
 
-### 2. Google Takeout (Manual Export)
+### 3. Google Takeout (Manual Export, Not Real Automation)
 - Export all your Google Photos data via https://takeout.google.com
-- Download the archive
-- Process the exported data locally
-- Not elegant, but works for one-off bulk operations
+- Download the archive, process locally
+- One-off only, doesn't actually delete anything from Google Photos
 
-### 3. Manual Cleanup via Google Photos Web/App
-- Unfortunately, back to clicking through the UI
-- The original problem this script was meant to solve
-
-### 4. Verified Partner Apps
-- Some commercial apps that completed Google's verification before the change may still have access
-- Not available for personal/hobby projects like this one
+### 4. Verified Partner Apps (Not Available to Individuals)
+- Some commercial apps that completed Google's verification may still have access
+- Requires Google partnership - not available for personal/hobby projects
+- Likely expensive commercial services
 
 ## Technical Details
 
@@ -63,24 +73,25 @@ From Google's documentation:
 - `mediaItems.list()` now only returns app-created media
 - No way to enumerate user's full library via API
 
-## Impact on This Script
+## Impact on This Script - Everything is Broken
 
-**The core functionality of this script requires adaptation** due to Google's API policy change. The headless Python automation approach no longer works.
+Every single feature of this script is now non-functional:
 
-Current status:
-- ❌ Option 1: Download full album list - Will return 0 albums (or only app-created ones)
-- ❌ Option 6: Delete albums - Cannot list albums to delete
-- ❌ Option 5: Rename albums - Cannot list albums to rename
-- ❌ Option 7: Verify album status - Cannot fetch current state from API
+- ❌ **Option 1: Download full album list** - Returns 0 albums
+- ❌ **Option 6: Delete albums** - No albums to delete (can't list them)
+- ❌ **Option 5: Rename albums** - No albums to rename (can't list them)
+- ❌ **Option 7: Verify album status** - Cannot fetch any state from API
 
-## Path Forward: Adapting to Photos Picker API
+## Is There a Path Forward?
 
-The script can be adapted to use the Google Photos Picker API, which requires:
-1. User interaction (not fully headless)
-2. Web-based UI component for album selection
-3. Hybrid approach: user selects via Picker, script automates the actions
+**No practical path forward exists** without fundamentally changing what this tool does:
 
-This is more involved but would restore the core functionality.
+- The Photos Picker API requires a web UI and manual user selection (defeats bulk automation)
+- A complete rewrite would be needed to build a web interface
+- Even then, users would still need to manually select albums one-by-one (no better than just deleting manually)
+- The original value proposition (bulk automated cleanup) is impossible under Google's new model
+
+**This project is obsolete and unmaintained.**
 
 ## Why Did Google Do This?
 
@@ -108,6 +119,10 @@ The OAuth token was valid, scopes were configured correctly, everything looked r
 
 ---
 
-**Bottom line**: This script requires adaptation to the Photos Picker API to restore functionality. The current headless Python approach no longer works due to Google's scope deprecation. Work is needed to integrate a web UI picker component with the existing automation logic.
+## Final Verdict
 
-**Documented**: October 24, 2025
+**This script is permanently broken.** Google's API changes make the core functionality (listing and bulk-managing your Google Photos albums) impossible for third-party hobby projects. There is no viable fix or workaround.
+
+If you need to clean up Google Photos albums, you're back to doing it manually through the Google Photos web interface.
+
+**Project Status**: Obsolete and unmaintained as of October 24, 2025.
